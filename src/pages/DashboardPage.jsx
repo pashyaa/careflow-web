@@ -4,7 +4,6 @@ import { EmptyState, ErrorState, LoadingState } from '../components/Feedback.jsx
 import MetricCard from '../components/MetricCard.jsx'
 import PriorityBadge from '../components/PriorityBadge.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
-import { useAsync } from '../hooks/useAsync.js'
 import { formatDateTime, humanize, isOverdue } from '../utils/formatters.js'
 
 export default function DashboardPage() {
