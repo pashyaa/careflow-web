@@ -166,9 +166,15 @@ export default function WorkOrderDetailPage() {
                   <i />
                   <div>
                     <div><StatusBadge status={entry.toStatus} /><time>{formatDateTime(entry.changedAt)}</time></div>
-                    <strong>{entry.fromStatus ? `${humanize(entry.fromStatus)} → ${humanize(entry.toStatus)}` : 'Work order created'}</strong>
-                    {entry.reasonLabel && <p className="timeline-reason">Reason: {entry.reasonLabel}</p>}
-                    <p>{entry.note || 'No transition note was recorded.'}</p>
+                                        {entry.eventType === 'REASSIGNMENT' ? (
+                      <strong>Reassigned: {entry.previousTechnicianName} → {entry.nextTechnicianName}</strong>
+                    ) : (
+                      <>
+                        <strong>{entry.fromStatus ? `${humanize(entry.fromStatus)} → ${humanize(entry.toStatus)}` : 'Work order created'}</strong>
+                        {entry.reasonLabel && <p className="timeline-reason">Reason: {entry.reasonLabel}</p>}
+                        <p>{entry.note || 'No transition note was recorded.'}</p>
+                      </>
+                    )}
                     <span>by {entry.changedByDisplayName}</span>
                   </div>
                 </li>
