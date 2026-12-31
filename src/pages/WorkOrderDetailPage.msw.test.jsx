@@ -90,6 +90,27 @@ describe('Work order detail (MSW)', () => {
       expect(db.workOrders.find((o) => o.id === 'wo-1').assignedTechnician.id).toBe('tech-2')
     })
 
+        it('adds a reassignment event to the timeline, keeping older entries readable', async () => {
+      const { user } = await openOrder()
+      await user.selectOptions(within(assignForm()).getByLabelText('Select technician'), 'tech-2')
+      await user.click(screen.getByRole('button', { name: 'Update assignment' }))
+
+      expect(await screen.findByText('Reassigned: Jamie Fernandes → Ananya Rao')).toBeInTheDocument()
+      const timeline = within(screen.getByRole('heading', { name: 'Status timeline' }).closest('article'))
+      expect(timeline.getAllByRole('listitem')).toHaveLength(2)
+      expect(timeline.getByText('Work order created')).toBeInTheDocument() // seeded entry has no eventType
+    })
+
+    it('adds no event when the current technician is assigned again', async () => {
+      const { user } = await openOrder()
+      await user.selectOptions(within(assignForm()).getByLabelText('Select technician'), 'tech-1')
+      await user.click(screen.getByRole('button', { name: 'Update assignment' }))
+
+      expect(await screen.findByText(/technician assignment updated/i)).toBeInTheDocument()
+      const timeline = within(screen.getByRole('heading', { name: 'Status timeline' }).closest('article'))
+      expect(timeline.getAllByRole('listitem')).toHaveLength(1)
+    })
+
     it('assigning a NEW work order moves it to Assigned and records history', async () => {
       const { user } = await openOrder('wo-2')
       await user.selectOptions(within(assignForm()).getByLabelText('Select technician'), 'tech-1')

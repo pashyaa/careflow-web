@@ -24,7 +24,7 @@ const versionMatches = (request, order) => request.headers.get('If-Match') === `
 function addHistory(order, entry) {
   const list = db.history[order.id]
   list.push({
-    id: `h-${order.id}-${list.length + 1}`, note: null, reasonCode: null, reasonLabel: null,
+    id: `h-${order.id}-${list.length + 1}`,eventType: 'STATUS_CHANGE', note: null, reasonCode: null, reasonLabel: null,
     changedByDisplayName: 'Pat Planner', changedAt: NOW, ...entry,
   })
 }
@@ -78,7 +78,7 @@ export const handlers = [
   http.get(apiUrl('/work-orders/:id/history'), secured(({ params }) =>
     db.history[params.id] ? HttpResponse.json(db.history[params.id]) : problem(404, 'Work order not found.'))),
 
-  http.patch(apiUrl('/work-orders/:id/assignment'), secured(async ({ request, params }) => {
+   http.patch(apiUrl('/work-orders/:id/assignment'), secured(async ({ request, params }) => {
     const order = findOrder(params.id)
     if (!order) return problem(404, 'Work order not found.')
     if (!versionMatches(request, order)) return versionConflict()
@@ -87,10 +87,20 @@ export const handlers = [
     const technician = TECHNICIANS.find((t) => t.id === technicianId)
     if (!technician) return problem(400, 'The technician is not active.')
 
+    const previous = order.assignedTechnician
+    // Mirrors the API: the current technician again is a no-op.
+    if (order.status !== 'NEW' && previous?.id === technician.id) return HttpResponse.json(order)
+
     order.assignedTechnician = { id: technician.id, name: technician.label }
     if (order.status === 'NEW') {
       order.status = 'ASSIGNED'
       addHistory(order, { fromStatus: 'NEW', toStatus: 'ASSIGNED' })
+    } else if (previous) {
+      addHistory(order, {
+        eventType: 'REASSIGNMENT', fromStatus: order.status, toStatus: order.status,
+        previousTechnicianId: previous.id, previousTechnicianName: previous.name,
+        nextTechnicianId: technician.id, nextTechnicianName: technician.label,
+      })
     }
     order.version += 1
     order.updatedAt = NOW
